@@ -1,5 +1,4 @@
-﻿```yaml
-name: Churn ML - CI with CML
+﻿name: Churn ML - CI with CML
 
 on:
   push:
