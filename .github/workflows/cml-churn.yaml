@@ -1,0 +1,67 @@
+﻿name: Churn ML - CI with CML
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  train-and-report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Set up CML
+        uses: iterative/setup-cml@v2
+
+      - name: Train and evaluate models
+        run: |
+          python script.py
+
+      - name: Generate CML report
+        run: |
+          echo "# Customer Churn - ML Report" > report.md
+          echo "" >> report.md
+          echo "## Model evaluation metrics" >> report.md
+          echo '```text' >> report.md
+          cat metrics.txt >> report.md
+          echo '```' >> report.md
+          echo "" >> report.md
+          echo "## Confusion matrices" >> report.md
+          echo "![Confusion Matrix](conf_matrix.png)" >> report.md
+
+      - name: Publish CML report on Pull Request
+        if: github.event_name == 'pull_request'
+        env:
+          REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cml comment create report.md
+
+      - name: Save report as artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: churn-ml-report
+          path: |
+            report.md
+            metrics.txt
+            conf_matrix.png
